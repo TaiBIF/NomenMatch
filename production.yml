@@ -35,7 +35,6 @@ services:
       - 9000
     volumes:
       - ./:/code
-      - ./source-data:/code/source-data
       - ./compose/php/prod.ini:/usr/local/etc/php/conf.d/prod.ini:ro
 
   updater:
@@ -44,7 +43,7 @@ services:
       context: .
       dockerfile: updater/Dockerfile
     env_file:
-      - /home/ec2-user/.env
+      - /home/ubuntu/.env
     environment:
       - DOCKER_HOST=tcp://dockerproxy:2375
     volumes:
