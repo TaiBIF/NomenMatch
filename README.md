@@ -6,14 +6,14 @@ This is important because we believe that there is no absolute right or wrong, a
 The matching algorithm is derived from taxamatch of Tony Rees (http://www.cmar.csiro.au/datacentre/taxamatch.htm), with some adjustment in workflow and parameters. The major change is that NomenMatch can handle trinomial names.
 We developed our own name similarity calculation function, based on [levenshitein distance](https://en.wikipedia.org/wiki/Levenshtein_distance) and cross-ranked comparison (e.g. species to subspecies and vise versa) to make sure the order of matched results make sense to taxonomists.
 
-Compared to the [original version (v1)](https://github.com/TaiBIF/NomenMatch/tree/master), this version (v2) also supports:
+Compared to the [original version (v1)](https://github.com/TaiBIF/NomenMatch/tree/v1), this version (v2) also supports:
 
 1. matching name of higher ranks such as order, family, genus
 2. matching common names (in traditional chinese)
 
 > **Note**
 > The original version (v1) has been discontinued and removed from this branch. Only v2 is maintained.
-> For the v1 code, please refer to the [master branch](https://github.com/TaiBIF/NomenMatch/tree/master).
+> For the v1 code, please refer to the [v1 branch](https://github.com/TaiBIF/NomenMatch/tree/v1).
 > `https://match.taibif.tw/` now shows a discontinuation notice and redirects to `/v2/index.html`.
 
 ## Project layout
