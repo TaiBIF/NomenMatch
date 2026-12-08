@@ -1,0 +1,20 @@
+# build_backbones.sh 的設定檔範例：複製成 repo 根目錄的 backbones.conf 再填（backbones.conf 不要進 git）
+# *_INPUT 留空的來源會略過；路徑請用絕對路徑
+
+REMOTE=nm-new            # ~/.ssh/config 裡的主機別名
+REMOTE_DIR=NomenMatch    # 主機上 repo 的位置（相對於家目錄）
+NOTIFY_WEBHOOK=          # 選用：Slack 相容 webhook，更新完成或失敗時通知
+
+WORMS_INPUT=
+WORMS_DATE=2026-12-01
+WORMS_CITATION="WoRMS Editorial Board. (2026). World Register of Marine Species (S. Ahyong, C. Boyko, J. Bernot, S. Brandão, M. Daly, S. De Grave, N. de Voogd, S. Gofas, F. Hernandez, L. Hughes, J. Mees, T. A. Neubauer, & S. van der Meij, Eds.; Version 2026-12-01). https://doi.org/10.48580/d4fd"
+
+TBN_INPUT=
+TBN_DATE=                # 下載日期；引用不填會用預設格式
+
+COL_INPUT=
+COL_DATE=2026-11-20
+COL_CITATION=""          # COL 2026-11-20 XR 的引用（必填）
+
+GBIF_INPUT=
+GBIF_DATE=               # 下載日期；引用不填會用預設格式（GBIF Backbone 2023）
