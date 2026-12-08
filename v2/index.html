@@ -143,8 +143,8 @@
 
 $(document).ready(function(){
 	// read info from default solr endpoint
-	$.get("./conf/solr_endpoint", function (solr_endpoint) {
-	  var ep = solr_endpoint;
+	// conf 目錄不對外（nginx 封鎖）；count.php 一律使用主機設定的 endpoint，不需要先讀
+	(function (ep) {
 	  //$('#default_endpoint_host').text(ep.split('//')[1].split('/')[0].split(':')[0].replace('localhost', window.location.host));
           var default_ep_host = $('#default_solr_endpoint').text().replace('@placeholder', ep.replace('localhost', window.location.host).replace('\n', ''));
 	  $('#default_solr_endpoint').text(default_ep_host);
@@ -172,7 +172,7 @@ $(document).ready(function(){
 	      $('#submit_query').attr('disabled', false);
 	    }
 	  }, 'json')
-	});
+	})(window.location.host);
 
 	// read info from user-selected solr endpoint
 	$('.solr_endpoints').change(function (e) {
