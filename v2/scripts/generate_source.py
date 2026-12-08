@@ -278,6 +278,22 @@ def main():
             out[c] = None
     out = out[OUTPUT_COLUMNS].replace({np.nan: None})
 
+    # 清理文字欄位：來源資料偶有 HTML 標籤（例 TBN 的 <i>Acrodictys</i>）、欄位內的 tab 或換行，
+    # 會讓學名比對失準，也會讓匯入檔一筆資料跨多行
+    for c in OUTPUT_COLUMNS:
+        col = out[c]
+        mask = col.notna()
+        if not mask.any():
+            continue
+        cleaned = (col[mask].astype(str)
+                   .str.replace(r'<[^>]+>', '', regex=True)
+                   .str.replace(r'\s+', ' ', regex=True)
+                   .str.strip())
+        n_changed = int((cleaned != col[mask].astype(str)).sum())
+        if n_changed:
+            print(f'清理 {c}：{n_changed} 筆')
+        out.loc[mask, c] = cleaned.replace('', None)
+
     print(f'有命名者 {out["author"].notna().sum()} / {len(out)} 筆')
 
     today_str = date.today().strftime('%Y%m%d')
