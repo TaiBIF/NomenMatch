@@ -244,6 +244,10 @@
   <field name="bio_group" type="string" indexed="true" stored="true"/>
   <field name="parent_taxon_id" type="string" indexed="true" stored="true"/>
 
+  <!-- 202612 backbone 更新：命名者、整批匯入的批次（線上 core 用 Schema API 加，見 README） -->
+  <field name="author" type="string" indexed="true" stored="true"/>
+  <field name="batch" type="string" indexed="true" stored="true"/>
+
   <!-- BEGIN fulltext search -->
   <copyField source="canonical_name" dest="_text_"/>
   <copyField source="common_name_c" dest="_text_"/>

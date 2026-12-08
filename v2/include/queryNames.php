@@ -63,6 +63,7 @@ function queryNameSingle($name, $name_cleaned, $against, $best, $ep, $bio_group,
 		'taxon_rank',
 		'simple_name',
 		'parent_taxon_id',
+		'author',
 		'id');
 
 	if ($best=='yes'&&!(preg_match("/\p{Han}+/u", $name_cleaned))) { // best, 不是中文
@@ -167,6 +168,8 @@ function queryNames ($name, $against, $best, $ep, $bio_group, $is_in_taiwan, $ta
 		'genus',
 		'taxon_rank',
 		'simple_name',
+		'parent_taxon_id',
+		'author',
 		'id');
 
 	if (empty($ep)) return false;
@@ -246,6 +249,9 @@ function queryNames ($name, $against, $best, $ep, $bio_group, $is_in_taiwan, $ta
 					'genus' => array(),
 					'type' => 'No match',
 					'taxon_rank' => array(),
+					'simple_name' => array(),
+					'parent_taxon_id' => array(),
+					'author' => array(),
 					'id' => array(),
 				)
 			);
@@ -413,7 +419,7 @@ echo "</xmp>";
 function extract_suggestion ($query_url="", $msg="") {
 //	echo $msg . "\n";
 //	echo "extract suggestion, " . $query_url . "\n";
-	$jo = @json_decode(@file_get_contents($query_url));
+	$jo = @json_decode(@file_get_contents($query_url . inactive_batch_fq()));
 	// moogoo: solr 8 changed the suggestions result?
 	/*if (!empty($jo->spellcheck->suggestions)) {
 		$vals = array_values($jo->spellcheck->suggestions);
@@ -449,6 +455,7 @@ function extract_results ($query_url="", $msg="", $reset=false, $against="", $se
 		if (!empty($against)) {
 			$query_url .= "&fq=source:$against";
 		}
+		$query_url .= inactive_batch_fq();
 
 		if (@$query_urls[$query_url]) {
 			return;
@@ -535,6 +542,7 @@ function extract_results ($query_url="", $msg="", $reset=false, $against="", $se
 					'type' => $msg,
 					'simple_name' => array((isset($doc->simple_name) ? @$doc -> simple_name : '')),
 					'parent_taxon_id' => array((isset($doc->parent_taxon_id) ? @$doc -> parent_taxon_id : '')),
+					'author' => array((isset($doc->author) ? @$doc -> author : '')),
 					'id' => array((isset($doc->id) ? @$doc -> id : '')),
 				);
 			} else {
@@ -568,6 +576,7 @@ function extract_results ($query_url="", $msg="", $reset=false, $against="", $se
 					$all_matched[$merged_term]['taxon_rank'][] = (isset($doc->taxon_rank) ? strtolower(@$doc -> taxon_rank) : '');
 					$all_matched[$merged_term]['simple_name'][] = (isset($doc->simple_name) ? @$doc -> simple_name : '');
 					$all_matched[$merged_term]['parent_taxon_id'][] = (isset($doc->parent_taxon_id) ? @$doc -> parent_taxon_id : '');
+					$all_matched[$merged_term]['author'][] = (isset($doc->author) ? @$doc -> author : '');
 					$all_matched[$merged_term]['id'][] = (isset($doc->id) ? @$doc -> id : '');
 				}
 			}
@@ -596,6 +605,7 @@ function extract_results ($query_url="", $msg="", $reset=false, $against="", $se
 			'type' => 'No match',
 			'simple_name' => array(),
 			'parent_taxon_id' => array(),
+			'author' => array(),
 			'id' => array(),
 		);
 	}

@@ -702,11 +702,11 @@ function render_table ($data, $time, $hardcsv=false, $next_page, $previous_page,
 
 	// print_r($columns );
 
-	$columns = array('name','matched_clean','score','matched','common_name','accepted_namecode','namecode','name_status','source',
+	$columns = array('name','matched_clean','score','matched','author','common_name','accepted_namecode','namecode','name_status','source',
 		'kingdom','phylum','class','order','family','genus','taxon_rank','type','id'
 	);
 
-	$titles = array('search<br/>term','matched<br/>clean','score','matched','common<br/>name','accepted<br/>namecode','namecode',
+	$titles = array('search<br/>term','matched<br/>clean','score','matched','author','common<br/>name','accepted<br/>namecode','namecode',
 					'name<br/>status','source','kingdom','phylum','class','order','family','genus','taxon<br/>rank','match<br/>type');
 	
 	// 標題
@@ -912,6 +912,7 @@ function render_csv ($data) {
 		'score',
 		'matched',
 		'simple_name',
+		'author',
 		'common_name',
 		'accepted_namecode',
 		'namecode',
@@ -977,6 +978,7 @@ function render_csv ($data) {
 				$tmp['score'] = '';
 				$tmp['matched'] = '';
 				$tmp['simple_name'] = '';
+				$tmp['author'] = '';
 				$tmp['common_name'] = '';
 				$tmp['accepted_namecode'] = '';
 				$tmp['namecode'] = '';
@@ -1009,6 +1011,7 @@ function render_json ($data, $time, $best, $against, $next_page, $previous_page,
 		'score',
 		'matched',
 		'simple_name',
+		'author',
 		'common_name',
 		'accepted_namecode',
 		'namecode',
