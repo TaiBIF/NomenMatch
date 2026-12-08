@@ -11,7 +11,12 @@
 #      不再只抓最近一批(MAX(updated_at));某次觸發失敗或漏掉,下次會一起補上。
 #      水位檔 NOMENMATCH_WATERMARK_FILE(預設 ./v2/source-data/taicol_watermark.txt),
 #      全部成功才推進;沒有水位檔時沿用原本作法(只處理最近一批),成功後建立水位檔。
+#   7. 2026-12 新增命名者欄位(author,api_names.name_author,匯入檔第 20 欄)。
+#      --full:全部 taxon 重新匯入一次(補 author 等欄位用),分段處理、不動水位。
+#      手動執行(避開 TaiCOL 夜間觸發的時段,兩者同時跑會互相干擾):
+#        docker exec nomenmatch-updater python -u updater/update_nomenmatch_data.py --full
 
+import argparse
 import pymysql
 import pandas as pd
 from datetime import datetime
@@ -44,6 +49,15 @@ WATERMARK_FILE = os.getenv('NOMENMATCH_WATERMARK_FILE', './v2/source-data/taicol
 
 SOLR_BATCH_SIZE = 100
 IMPORT_BATCH_SIZE = 50
+FULL_CHUNK_SIZE = 2000  # --full 每段處理的 taxon 數
+
+OUTPUT_COLUMNS = [
+    'namecode', 'accepted_namecode', 'scientific_name', 'name_url_id',
+    'accepted_url_id', 'common_name_c', 'rank', 'genus', 'family',
+    'order', 'class', 'phylum', 'kingdom', 'simple_name', 'name_status',
+    'new_alternative_name_c', 'bio_group', 'is_in_taiwan', 'parent_taxon_id',
+    'author',
+]
 
 
 @lru_cache(maxsize=10000)
@@ -163,7 +177,7 @@ def load_main_data(cursor, taxon_ids):
     cursor.execute("""
         SELECT t.taxon_id, t.taxon_id, CONCAT_WS(' ', tn.name, an.name_author),
                t.taxon_id, t.taxon_id, t.rank_id, att.path, tn.name, atu.status,
-               t.is_in_taiwan, att.parent_taxon_id
+               t.is_in_taiwan, att.parent_taxon_id, an.name_author
         FROM api_taxon_usages atu
         JOIN api_taxon t ON atu.taxon_id = t.taxon_id
         JOIN taxon_names tn ON atu.taxon_name_id = tn.id
@@ -174,7 +188,7 @@ def load_main_data(cursor, taxon_ids):
 
     columns = ['namecode', 'accepted_namecode', 'scientific_name', 'name_url_id',
                'accepted_url_id', 'rank', 'path', 'simple_name', 'name_status',
-               'is_in_taiwan', 'parent_taxon_id']
+               'is_in_taiwan', 'parent_taxon_id', 'author']
 
     return pd.DataFrame(cursor.fetchall(), columns=columns)
 
@@ -364,6 +378,40 @@ def solr_batch_import(df, today_str):
             time.sleep(1)
 
 
+def build_rows(cursor, taxon_ids, path_df, rank_map):
+    """查出 taxon_ids 的資料並整理成匯入檔的欄位"""
+    df = load_main_data(cursor, taxon_ids)
+    print(f"載入主要資料: {len(df)} 筆記錄")
+    name_c_df = load_common_names(cursor, taxon_ids)
+
+    # 處理中文名異體字
+    name_c_df = process_alternative_names(name_c_df)
+    print(f"處理中文名稱: {len(name_c_df)} 筆記錄")
+
+    # 合併資料
+    df = df.merge(name_c_df, how='left')
+    df = df.fillna('')
+    df = df.drop_duplicates().reset_index(drop=True)
+
+    # 分配生物群組
+    df = assign_bio_groups(df)
+
+    # 處理高階分類
+    df = process_higher_taxa_batch(df, path_df, rank_map)
+
+    # 轉換階層ID為名稱
+    df['rank'] = df['rank'].map(rank_map)
+    df = df.fillna('')
+
+    return df[OUTPUT_COLUMNS].replace({np.nan: None})
+
+
+def update_sources_date(today):
+    source = pd.read_table('./v2/source-data/sources.csv', sep='\t', header=None)
+    source.loc[source[0] == 'taicol_2', 5] = today.strftime("%Y-%m-%d")
+    source.to_csv('./v2/source-data/sources.csv', sep='\t', header=None, index=None)
+
+
 def main():
     """主要執行函數"""
     today = datetime.today()
@@ -398,53 +446,14 @@ def main():
                 print(f"完成！共更新 0 筆,刪除 {len(deleted_taxon_ids)} 筆;水位推進到 {upto}")
                 return
 
-            # 載入主要資料
-            df = load_main_data(cursor, updated_taxon_ids)
-            print(f"載入主要資料: {len(df)} 筆記錄")
-
-            # 載入中文名稱
-            name_c_df = load_common_names(cursor, updated_taxon_ids)
-
-            # 載入路徑資料
             path_df = load_path_data(cursor)
-
-    # 處理中文名異體字
-    name_c_df = process_alternative_names(name_c_df)
-    print(f"處理中文名稱: {len(name_c_df)} 筆記錄")
-
-    # 合併資料
-    df = df.merge(name_c_df, how='left')
-    df = df.fillna('')
-    df = df.drop_duplicates().reset_index(drop=True)
-
-    # 分配生物群組
-    df = assign_bio_groups(df)
-
-    # 處理高階分類
-    df = process_higher_taxa_batch(df, path_df, rank_map)
-
-    # 轉換階層ID為名稱
-    df['rank'] = df['rank'].map(rank_map)
-    df = df.fillna('')
-
-    # 重新排列欄位
-    df = df[[
-        'namecode', 'accepted_namecode', 'scientific_name', 'name_url_id',
-        'accepted_url_id', 'common_name_c', 'rank', 'genus', 'family',
-        'order', 'class', 'phylum', 'kingdom', 'simple_name', 'name_status',
-        'new_alternative_name_c', 'bio_group', 'is_in_taiwan', 'parent_taxon_id'
-    ]]
-
-    df = df.replace({np.nan: None})
+            df = build_rows(cursor, updated_taxon_ids, path_df, rank_map)
 
     # 輸出 CSV
     updating_csv = f'./v2/source-data/source_taicol_{today_str}.csv'
     df.to_csv(updating_csv, sep='\t', header=None, index=False)
 
-    # 更新 sources.csv
-    source = pd.read_table('./v2/source-data/sources.csv', sep='\t', header=None)
-    source.loc[source[0] == 'taicol_2', 5] = today.strftime("%Y-%m-%d")
-    source.to_csv('./v2/source-data/sources.csv', sep='\t', header=None, index=None)
+    update_sources_date(today)
 
     # Solr 分批更新
     solr_batch_import(df, today_str)
@@ -467,5 +476,39 @@ def main():
     print(f"完成！共更新 {len(df.namecode.unique())} 筆，刪除 {len(deleted_taxon_ids)} 筆;水位推進到 {upto}")
 
 
+def main_full(start=0):
+    """全部重新匯入(backfill):分段處理,每段「先刪同 namecode → 再匯入」,查詢不會整批落空。
+    不動水位;中途失敗可用 --start 從失敗的那段接著跑"""
+    today = datetime.today()
+    today_str = today.strftime("%Y%m%d")
+    rank_map = load_ranks()
+
+    with get_database_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT taxon_id FROM api_taxon WHERE is_deleted = 0 ORDER BY taxon_id")
+            all_ids = [r[0] for r in cursor.fetchall()]
+            path_df = load_path_data(cursor)
+
+    print(f"全部重新匯入: {len(all_ids)} 筆,每段 {FULL_CHUNK_SIZE} 筆,從第 {start} 筆開始")
+    for i in range(start, len(all_ids), FULL_CHUNK_SIZE):
+        chunk = all_ids[i:i + FULL_CHUNK_SIZE]
+        print(f"=== 第 {i}～{i + len(chunk) - 1} 筆 ===")
+        with get_database_connection() as conn:
+            with conn.cursor() as cursor:
+                df = build_rows(cursor, chunk, path_df, rank_map)
+        solr_batch_import(df, f"{today_str}_full{i}")
+        print(f"完成到第 {i + len(chunk)} 筆(失敗時用 --start {i} 接著跑)")
+
+    update_sources_date(today)
+    print(f"完成！全部重新匯入 {len(all_ids)} 筆")
+
+
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--full', action='store_true', help='全部 taxon 重新匯入(不動水位)')
+    parser.add_argument('--start', type=int, default=0, help='--full 從第幾筆開始(中斷後接著跑)')
+    args = parser.parse_args()
+    if args.full:
+        main_full(args.start)
+    else:
+        main()

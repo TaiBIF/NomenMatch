@@ -8,8 +8,10 @@ $ep = trim(file_get_contents("../conf/solr_endpoint"), " /\r\n");
 if (empty($argv[1])) {
 	echo "
 Usage:
-php importChecklistToSolr.php {/path/to/source_data.csv} [source_id]
+php importChecklistToSolr.php {/path/to/source_data.csv} [source_id] [batch]
 if [source_id] is empty, \"source_data\" will be used as the source_id  
+[batch]: backbone 更新用（例 gbif_20261208），由 source_batch.sh 傳入。
+         有給的話每筆加上 batch 欄位，且匯入過程不 commit，全部送完才 commit 一次
 
 Example(s):
 ";
@@ -36,7 +38,7 @@ function readSpecificRow($filePath, $myrownumber)
 }
 
 function submitJson($dat, $tmp_path="./tmp/save_storage.json") {
-	global $ep;
+	global $ep, $commit_each;
 	static $total = 0;
 	if (!empty($dat)) {
 		$numString = ($total + 1) . "-" . ($total + count($dat));
@@ -53,7 +55,7 @@ function submitJson($dat, $tmp_path="./tmp/save_storage.json") {
 		file_put_contents($json_path, $json);
 		// -sS：不印進度，但錯誤照印；Solr 回錯誤（或 curl 失敗）時以結束碼 1 結束，
 		// 呼叫端（updater/update_nomenmatch_data.py）才知道這批沒有匯入成功、不推進水位
-		$jf = "curl -sS '" . $ep . "/update/json?commit=true' --data-binary @".$json_path." -H 'Content-type:application/json' 2>&1";
+		$jf = "curl -sS '" . $ep . "/update/json?commit=" . ($commit_each ? "true" : "false") . "' --data-binary @".$json_path." -H 'Content-type:application/json' 2>&1";
 		$out = array();
 		exec($jf, $out, $ret);
 		$resp = implode("\n", $out);
@@ -75,6 +77,9 @@ $file = (empty($argv[1]))?"":$argv[1];
 $fp = fopen($file, "r");
 
 $source = (empty($argv[2]))?basename($file, '.csv'):$argv[2];
+$batch = (empty($argv[3]))?'':$argv[3];
+// 有 batch（backbone 整批更新）時不逐批 commit：新資料在切換前本來就查不到，最後 commit 一次比較快
+$commit_each = empty($batch);
 
 // kim: tab-separated
 while ($vals = fgetcsv($fp, 0, "\t" )) {
@@ -109,11 +114,18 @@ while ($vals = fgetcsv($fp, 0, "\t" )) {
 	 * 16 bio_group (物種類群)
      * 17 is_in_taiwan
      * 18 parent_taxon_id
+	 * 19 author (命名者)
 	 */
 
 	$rec = array();
 	//$rec['id'] = $source . '-' . $vals[0];
 	$rec['source'] = $source;
+	if (!empty($batch)) {
+		$rec['batch'] = $batch;
+	}
+	if (!empty($vals[19])) {
+		$rec['author'] = $vals[19];
+	}
 
 	$rec['url_id'] = $vals[3];
 	if (empty($vals[4]) && $source != 'taicol' ) {
@@ -226,5 +238,15 @@ while ($vals = fgetcsv($fp, 0, "\t" )) {
 if (!empty($ret)) {
 	submitJson($ret);
 }
+
+if (!$commit_each) {
+	echo "Committing ...\n";
+	exec("curl -sS '" . $ep . "/update?commit=true' 2>&1", $out, $ret_code);
+	if ($ret_code !== 0) {
+		fwrite(STDERR, "Solr commit 失敗：" . implode("\n", $out) . "\n");
+		exit(1);
+	}
+}
+echo "Done: " . $counter . " rows\n";
 
 ?>
