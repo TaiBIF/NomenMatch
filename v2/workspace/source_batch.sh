@@ -50,6 +50,12 @@ import)
 	source=${batch%_*}                     # gbif
 	[ -f "$csv.source" ] || { echo "找不到 $csv.source（請和 csv 一起上傳）" >&2; exit 1; }
 
+	# Solr 必須已經有 author、batch 欄位（Schema API 加），否則會被自動建成錯誤的型別
+	for field in author batch; do
+		curl -sf "$EP/schema/fields/$field" > /dev/null || \
+			{ echo "Solr 沒有 $field 欄位，請先用 Schema API 新增" >&2; exit 1; }
+	done
+
 	if [ "$(solr_count "batch:$batch")" != "0" ]; then
 		echo "batch $batch 已經有資料，請先 rollback $batch 再重新匯入" >&2; exit 1
 	fi

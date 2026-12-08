@@ -52,7 +52,14 @@ function submitJson($dat, $tmp_path="./tmp/save_storage.json") {
 			$json_path = "./tmp/json/test_solr_".$numString.".json";
 		}
 
-		file_put_contents($json_path, $json);
+		// tmp 目錄不在 git 裡，新主機 clone 後不存在，沒有就建立
+		if (!is_dir(dirname($json_path))) {
+			mkdir(dirname($json_path), 0777, true);
+		}
+		if (file_put_contents($json_path, $json) === false) {
+			fwrite(STDERR, "無法寫入暫存檔 {$json_path}\n");
+			exit(1);
+		}
 		// -sS：不印進度，但錯誤照印；Solr 回錯誤（或 curl 失敗）時以結束碼 1 結束，
 		// 呼叫端（updater/update_nomenmatch_data.py）才知道這批沒有匯入成功、不推進水位
 		$jf = "curl -sS '" . $ep . "/update/json?commit=" . ($commit_each ? "true" : "false") . "' --data-binary @".$json_path." -H 'Content-type:application/json' 2>&1";
