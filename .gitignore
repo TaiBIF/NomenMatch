@@ -5,3 +5,4 @@ letsencrypt/
 __pycache__/
 .DS_Store
 save_storage*.json
+backbones.conf
