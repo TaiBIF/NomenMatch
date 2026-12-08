@@ -6,8 +6,9 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # 安裝 Python 相關依賴
-RUN pip install --no-cache-dir flask pymysql pandas numpy tqdm python-dotenv
+RUN pip install --no-cache-dir flask pymysql pandas numpy tqdm python-dotenv gunicorn
 
 WORKDIR /code
 
-CMD ["python", "updater/app.py"]
+CMD ["gunicorn", "--chdir", "/code/updater", "-w", "1", "--threads", "4", \
+     "-b", "0.0.0.0:5000", "--access-logfile", "-", "app:app"]

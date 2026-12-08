@@ -29,9 +29,10 @@ load_dotenv()
 
 db_settings = {
     'host': os.getenv('DB_HOST'),
+    'port': int(os.getenv('DB_PORT', 3306)),
     'user': os.getenv('DB_USER'),
     'password': os.getenv('DB_PASSWORD'),
-    'db': os.getenv('DB_NAME'),
+    'database': os.getenv('DB_NAME'),
     'charset': os.getenv('DB_CHARSET', 'utf8'),
 }
 
