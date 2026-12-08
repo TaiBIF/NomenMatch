@@ -15,11 +15,10 @@ dev-build:
 	docker compose build
 
 prod-build:
-	docker compose -f production.yml build
+	docker compose --env-file /home/ubuntu/.env -f production.yml build
 
 prod-up:
-	docker compose -f production.yml up -d
+	docker compose --env-file /home/ubuntu/.env -f production.yml up -d
 
 prod-down:
-	docker compose -f production.yml down
-
+	docker compose --env-file /home/ubuntu/.env -f production.yml down

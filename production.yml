@@ -1,11 +1,10 @@
-version: '3'
-
 services:
   solr:
     container_name: nomenmatch-v2-solr
     build:
       context: ./compose/solr
     image: nomenmatch-v2-solr:8
+    restart: unless-stopped
     ports:
       # 只綁本機,外部無法直接連 Solr;php/updater 走 docker 內部網路(solr:8983)不受影響
       - "127.0.0.1:8983:8983"
@@ -17,6 +16,7 @@ services:
 
   nginx:
     image: nginx:latest
+    restart: unless-stopped
     ports:
       - "80:80"
     volumes:
@@ -31,6 +31,7 @@ services:
   php:
     container_name: nomenmatch-php
     image: php:8.4-fpm
+    restart: unless-stopped
     expose:
       - 9000
     volumes:
@@ -42,6 +43,7 @@ services:
     build:
       context: .
       dockerfile: updater/Dockerfile
+    restart: unless-stopped
     env_file:
       - /home/ubuntu/.env
     environment:
@@ -60,9 +62,10 @@ services:
       - "traefik.http.routers.updater.tls.certresolver=myresolver"
       - "traefik.http.services.updater.loadbalancer.server.port=5000"
       - "traefik.docker.network=nomenmatch_default"
-      # ↓ 選用 IP allowlist:能固定來源 IP 再取消註解
-      # - "traefik.http.routers.updater.middlewares=updater-ipallow"
-      # - "traefik.http.middlewares.updater-ipallow.ipallowlist.sourcerange=YOUR.IP/32"
+      # 只允許這些來源 IP 呼叫 /api/trigger-update(Traefik v2 寫法;升 v3 改成 ipallowlist)
+      # 值來自 /home/ubuntu/.env 的 UPDATER_ALLOW_IPS,多個用逗號分隔;沒設定時 compose 會直接報錯
+      - "traefik.http.routers.updater.middlewares=updater-ipallow"
+      - "traefik.http.middlewares.updater-ipallow.ipwhitelist.sourcerange=${UPDATER_ALLOW_IPS:?請在 /home/ubuntu/.env 設定 UPDATER_ALLOW_IPS}"
 
   dockerproxy:
     image: tecnativa/docker-socket-proxy:0.3.0
@@ -80,6 +83,7 @@ services:
   traefik:
     image: "traefik:v2.10"
     container_name: "traefik"
+    restart: unless-stopped
     command:
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"

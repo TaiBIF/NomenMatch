@@ -1,5 +1,3 @@
-version: '3'
-
 services:
   solr:
     container_name: nomenmatch-v2-solr
