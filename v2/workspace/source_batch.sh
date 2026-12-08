@@ -2,7 +2,7 @@
 # backbone 整批更新（不清空舊資料、匯完再切換）
 #
 # 在 php 容器內執行（repo 根目錄、主機上）：
-#   docker compose -f production.yml exec -u 0 php bash /code/v2/workspace/source_batch.sh <指令> ...
+#   docker exec -u 0 nomenmatch-php bash /code/v2/workspace/source_batch.sh <指令> ...
 #
 # 指令：
 #   import   <source_xxx_YYYYMMDD.csv>  匯入新批次（查詢時先排除），batch 名稱取自檔名，例 gbif_20261208

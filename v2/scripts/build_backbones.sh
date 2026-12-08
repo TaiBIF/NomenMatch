@@ -29,13 +29,13 @@ for src in "${ORDER[@]}"; do
 	input=${!input_var:-}; vdate=${!date_var:-}; citation=${!cit_var:-}
 
 	if [ -z "$input" ]; then
-		echo "== $src：略過（沒有設定 ${input_var}）"
+		echo "== ${src}：略過（沒有設定 ${input_var}）"
 		continue
 	fi
 	[ -f "$input" ] || { echo "找不到 $input" >&2; exit 1; }
 	[ -n "$vdate" ] || { echo "請設定 ${date_var}" >&2; exit 1; }
 
-	echo "== $src：產生中（$input）"
+	echo "== ${src}：產生中（${input}）"
 	args=(-s "$src" -i "$input" -d "$vdate")
 	[ -n "$citation" ] && args+=(-c "$citation")
 	python3 v2/scripts/generate_source.py "${args[@]}"
@@ -60,7 +60,8 @@ done
 run="/code/v2/workspace/update_backbones.sh$remote_args > /code/output_backbones.log 2>&1"
 env_opt=""
 [ -n "${NOTIFY_WEBHOOK:-}" ] && env_opt="-e NOTIFY_WEBHOOK='$NOTIFY_WEBHOOK'"
-remote_cmd="cd $REMOTE_DIR && docker compose -f production.yml exec -d -u 0 $env_opt php bash -c '$run'"
+# 用 docker exec 而不是 docker compose exec：compose 需要 --env-file 才能解析 production.yml
+remote_cmd="docker exec -d -u 0 $env_opt nomenmatch-php bash -c '$run'"
 
 if [ "$start" = "--start" ]; then
 	echo "== 在主機啟動更新"

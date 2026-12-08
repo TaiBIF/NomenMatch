@@ -3,9 +3,9 @@
 # 任何一個來源檢查不過或出錯：rollback 這批（舊資料不受影響）並停止，後面的來源不做。
 #
 # 在主機 repo 根目錄執行（背景跑，跑完或失敗會通知）：
-#   docker compose -f production.yml exec -d -u 0 \
+#   docker exec -d -u 0 \
 #     -e NOTIFY_WEBHOOK='https://hooks.slack.com/services/...' \
-#     php bash -c '/code/v2/workspace/update_backbones.sh \
+#     nomenmatch-php bash -c '/code/v2/workspace/update_backbones.sh \
 #       ../source-data/source_worms_20261208.csv \
 #       ../source-data/source_tbn_20261208.csv \
 #       ../source-data/source_col_20261208.csv \
