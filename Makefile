@@ -6,29 +6,20 @@
 #MAKEFLAGS += --no-builtin-rules
 
 dev-up:
-	docker-compose up -d
+	docker compose up -d
 
 dev-down:
-	docker-compose down
+	docker compose down
 
 dev-build:
-	docker-compose build
-
-stag-build:
-	docker-compose -f staging.yml build
-
-stag-up:
-	docker-compose -f staging.yml up -d
-
-stag-down:
-	docker-compose -f staging.yml down
+	docker compose build
 
 prod-build:
-	docker-compose -f production.yml build
+	docker compose -f production.yml build
 
 prod-up:
-	docker-compose -f production.yml up -d
+	docker compose -f production.yml up -d
 
 prod-down:
-	docker-compose -f production.yml down
+	docker compose -f production.yml down
 

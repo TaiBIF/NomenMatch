@@ -8,9 +8,10 @@ services:
       #dockerfile: ./compose/solr/Dockerfile
     image: nomenmatch-v2-solr:8
     ports:
-      - "8983:8983"
+      - "8985:8983"
     volumes:
       - ./solr-data:/var/solr/data
+      - ./compose/solr:/compose/solr
     command:
       - solr-precreate
       #- gettingstarted
@@ -25,7 +26,6 @@ services:
     image: php:7-fpm
     volumes:
         - ./:/code
-        - ./source-data:/code/source-data
 
 volumes:
   solr-data:

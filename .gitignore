@@ -1,2 +1,7 @@
-source-data/
+.env
 solr-data/
+v2/source-data/
+letsencrypt/
+__pycache__/
+.DS_Store
+save_storage*.json
